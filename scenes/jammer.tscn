@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bv0w8drqr8a8q"]
+
+[ext_resource type="Script" uid="uid://dqp11wuqtkne2" path="res://scripts/jammer_animation.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cj8w5o0ttm70v" path="res://assets/img/comms.png.jpeg" id="1_udmue"]
+[ext_resource type="AudioStream" uid="uid://crxk0esyyy7es" path="res://assets/audio/static.ogg" id="2_dml03"]
+
+[node name="Jammer" type="Node2D" unique_id=664541723]
+script = ExtResource("1_script")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1307428719]
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer" unique_id=1454257762]
+offset_right = 1154.0
+offset_bottom = 650.0
+
+[node name="TextureRect" type="TextureRect" parent="CanvasLayer" unique_id=1110476156]
+anchors_preset = -1
+anchor_right = 1.389
+anchor_bottom = 1.389
+offset_right = -436.12805
+offset_bottom = -243.07202
+texture = ExtResource("1_udmue")
+expand_mode = 2
+
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="CanvasLayer" unique_id=1147193956]
+stream = ExtResource("2_dml03")
+volume_db = 4.39
+autoplay = true

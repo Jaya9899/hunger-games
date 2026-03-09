@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://cq6kqpl2q60sb"]
+
+[ext_resource type="Script" uid="uid://dpue3jvb1jwsd" path="res://scripts/player.gd" id="1_j48p0"]
+[ext_resource type="PackedScene" uid="uid://53rpcmlutcsq" path="res://assets/kenzie_ready_player_me_avatar.glb" id="2_0v0lb"]
+[ext_resource type="Script" uid="uid://bs2sb2e20gid1" path="res://scripts/playerstate.gd" id="3_wn67r"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+height = 1.8
+
+[node name="Player" type="CharacterBody3D" unique_id=159896121]
+script = ExtResource("1_j48p0")
+
+[node name="Sketchfab_Scene" parent="." unique_id=1175373634 instance=ExtResource("2_0v0lb")]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1101123933]
+transform = Transform3D(-0.9809043, 0, -0.1944912, 0, 1, 0, 0.1944912, 0, -0.9809043, 0, 1.7038336, 0.266656)
+current = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=199464496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="PlayerState" type="Node" parent="." unique_id=1249810989]
+script = ExtResource("3_wn67r")

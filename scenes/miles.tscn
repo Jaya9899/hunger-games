@@ -1,0 +1,243 @@
+[gd_scene format=3 uid="uid://bxhfxe7uvkogp"]
+
+[sub_resource type="GDScript" id="GDScript_3l2cj"]
+script/source = "extends CharacterBody3D
+class_name Player
+
+# =========================
+# CONFIGURATION
+# =========================
+@export var player_id : int = 0
+@export var move_speed : float = 354.0
+@export var jump_velocity : float = 1000.0
+@export var noise_on_move : float = 0.1
+@export var mouse_sensitivity : float = 0.001
+
+var inventory : Inventory
+var is_alive := true
+
+@onready var state_machine : PlayerState = $PlayerState
+@onready var camera : Camera3D = $Camera3D
+
+# =========================
+# SIGNALS
+# =========================
+signal action_requested(player_id, action_type, data)
+signal player_eliminated(player_id)
+
+# =========================
+# LIFECYCLE
+# =========================
+func _ready():
+	inventory = Inventory.new()
+	GameManager.register_player(self)
+	GameManager.player_eliminated.connect(_on_eliminated)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	# Ensure physics uses world UP
+	up_direction = Vector3.UP
+
+	# Initial upright fix to correct any tilting from parent nodes in the scene
+	if is_inside_tree():
+		var current_yaw = global_transform.basis.get_euler().y
+		var current_scale = global_transform.basis.get_scale()
+		global_transform.basis = Basis.from_euler(Vector3(0, current_yaw, 0)).scaled(current_scale)
+
+func _unhandled_input(event):
+	if event is InputEventMouseMotion and is_alive:
+		# Rotate player horizontally (Yaw) around the WORLD UP axis
+		global_rotate(Vector3.UP, -event.relative.x * mouse_sensitivity)
+
+		# Rotate camera vertically (Pitch)
+		camera.rotation.x += event.relative.y * mouse_sensitivity
+		camera.rotation.x = clamp(camera.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+
+		# Ensure no roll (Z rotation) on camera
+		camera.rotation.z = 0
+
+		# Ensure the player body itself stays upright in world space
+		var current_yaw = global_transform.basis.get_euler().y
+		var current_scale = global_transform.basis.get_scale()
+		global_transform.basis = Basis.from_euler(Vector3(0, current_yaw, 0)).scaled(current_scale)
+
+	if event.is_action_pressed(\"ui_cancel\"):
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _physics_process(delta):
+	if not is_player_alive():
+		return
+
+	# Apply Gravity
+	if not is_on_floor():
+			velocity.y -= 45.0
+	else:
+			velocity.y = -0.1
+
+	# Jump
+	if Input.is_action_just_pressed(\"jump\"):
+		velocity.y = jump_velocity
+		velocity.z +=  45.0
+
+	handle_movement()
+
+	# Ensure we stay above the ground (safety check)
+	if global_position.y < 0.1 and velocity.y <= 0:
+		global_position.y = 0.1
+		velocity.y = 0
+
+	move_and_slide()
+
+# =========================
+# MOVEMENT
+# =========================
+func handle_movement():
+	if get_state_machine().get_state() == PlayerState.States.INTERACTING:
+		return
+
+	var input_dir = Input.get_vector(\"move_left\", \"move_right\", \"move_forward\", \"move_backward\")
+
+	var cam_basis = camera.global_transform.basis
+	var forward = -cam_basis.z
+	var right = cam_basis.x
+
+	forward.y = 0
+	right.y = 0
+	forward = forward.normalized()
+	right = right.normalized()
+
+	var direction = (forward * -input_dir.y + right * input_dir.x).normalized()
+
+	if direction.length() > 0:
+		move(direction)
+	else:
+		stop_movement()
+
+func move(direction : Vector3):
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+
+	get_state_machine().set_state(PlayerState.States.MOVING)
+
+	# Set horizontal velocity
+	velocity.x = direction.x * move_speed
+	velocity.z = direction.z * move_speed
+
+	if noise_on_move > 0:
+		GameManager.emit_noise(player_id, global_position, noise_on_move)
+
+func stop_movement():
+	if get_state_machine().get_state() != PlayerState.States.DEAD:
+		get_state_machine().set_state(PlayerState.States.IDLE)
+
+	# Only stop horizontal movement
+	velocity.x = 0
+	velocity.z = 0
+# =========================
+# ACTION REQUESTS
+# =========================
+func request_collect(item):
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+	
+	emit_signal(\"action_requested\", player_id, \"COLLECT\", item)
+
+func request_interact(target):
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+	
+	get_state_machine().set_state(PlayerState.States.INTERACTING)
+	emit_signal(\"action_requested\", player_id, \"INTERACT\", target)
+
+func request_snatch(target_player):
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+	
+	emit_signal(\"action_requested\", player_id, \"SNATCH\", target_player)
+
+func request_kill(target_player):
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+	
+	emit_signal(\"action_requested\", player_id, \"KILL\", target_player)
+
+func request_hide():
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+	
+	get_state_machine().set_state(PlayerState.States.HIDING)
+	emit_signal(\"action_requested\", player_id, \"HIDE\", null)
+
+# =========================
+# INVENTORY INTERFACE
+# =========================
+func add_item(item_type : String):
+	inventory.add_item(item_type)
+
+func remove_item(item_type : String):
+	inventory.remove_item(item_type)
+
+func has_required_items(required_list : Array) -> bool:
+	return inventory.has_required_items(required_list)
+
+func get_inventory() -> Inventory:
+	return inventory
+
+# =========================
+# STATE HELPERS
+# =========================
+func get_state_machine():
+	if not state_machine:
+		state_machine = get_node_or_null(\"PlayerState\")
+		if not state_machine:
+			state_machine = PlayerState.new()
+			state_machine.name = \"PlayerState\"
+			add_child(state_machine)
+	return state_machine
+
+func set_state(new_state : String):
+	var sm = get_state_machine()
+	match new_state:
+		\"HIDDEN\":
+			sm.set_state(PlayerState.States.HIDING)
+		
+		\"EXPOSED\":
+			sm.force_exposed()
+
+func is_player_alive() -> bool:
+	return get_state_machine().get_state() != PlayerState.States.DEAD
+
+# =========================
+# ELIMINATION
+# =========================
+func eliminate(reason := \"UNKNOWN\"):
+	if get_state_machine().get_state() == PlayerState.States.DEAD:
+		return
+	
+	get_state_machine().force_dead()
+	is_alive = false
+	
+	emit_signal(\"player_eliminated\", player_id)
+
+func _on_eliminated(id):
+	if id == player_id:
+		eliminate()
+"
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_l17ma"]
+
+[node name="miles" type="CharacterBody3D" unique_id=358103183]
+script = SubResource("GDScript_3l2cj")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=315196567]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 2.5350556, 0.26606885)
+current = true
+
+[node name="VisualModel" type="Node3D" parent="." unique_id=51807024]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=421762835]
+shape = SubResource("SphereShape3D_l17ma")

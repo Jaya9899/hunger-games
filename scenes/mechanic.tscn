@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://rj4i3j5e31ra"]
+
+[ext_resource type="Script" uid="uid://blg61yw8i4nsv" path="res://scenes/mechanic.gd" id="1_mechanic_script"]
+
+[node name="Mechanic" type="Node2D" unique_id=205093999]
+script = ExtResource("1_mechanic_script")

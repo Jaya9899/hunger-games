@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bhepe2ekl5t06"]
+
+[ext_resource type="Script" uid="uid://c7ad3cw57xit4" path="res://scenes/hunterminigame.gd" id="1_ngtie"]
+
+[node name="HunterMinigame" type="Node2D" unique_id=1402610271]
+script = ExtResource("1_ngtie")

@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://bj4e8b0o736mi"]
+
+[ext_resource type="Script" uid="uid://dh72x46fp3bgj" path="res://scenes/hunter.gd" id="1_kr1wx"]
+[ext_resource type="AudioStream" uid="uid://4e3f5ux6fkse" path="res://assets/audio/Very loud scream sound effect.ogg" id="2_amnbx"]
+[ext_resource type="Shader" uid="uid://dpxeqvhica7k4" path="res://scenes/hunter.gdshader" id="2_h7gi6"]
+[ext_resource type="Texture2D" uid="uid://cjwxtyb3xnhkj" path="res://assets/img/toppng.com-blood-splat-clipart-blood-splatter-993x1025.png" id="3_h7gi6"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aso1i"]
+shader = ExtResource("2_h7gi6")
+shader_parameter/drip_speed = 0.30000001425
+shader_parameter/drip_amount = 0.400000019
+
+[node name="Hunter" type="Node2D" unique_id=181588749]
+script = ExtResource("1_kr1wx")
+
+[node name="BloodSplatter" type="TextureRect" parent="." unique_id=1684041092]
+visible = false
+material = SubResource("ShaderMaterial_aso1i")
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_h7gi6")
+
+[node name="ScreamSound" type="AudioStreamPlayer" parent="." unique_id=437923174]
+stream = ExtResource("2_amnbx")

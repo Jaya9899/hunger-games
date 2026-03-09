@@ -1,0 +1,14 @@
+# Godot-specific
+.godot/
+*.translation
+*.import
+
+# Build outputs (use GitHub Releases instead)
+*.exe
+*.pck
+*.apk
+export/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://df7x5m5d8j1e7"]
+
+[ext_resource type="PackedScene" uid="uid://df7x5m5d8j1e7" path="res://assets/barbed_wire_fence.glb" id="1_f7x5m"]
+
+[node name="Fence" type="Node3D"]
+
+[node name="barbed_wire_fence" parent="." instance=ExtResource("1_f7x5m")]
